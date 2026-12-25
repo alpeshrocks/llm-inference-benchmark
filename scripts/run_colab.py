@@ -1,20 +1,43 @@
 """Colab Pro GPU benchmark runner for ``llm-inference-benchmark``.
 
 Targets an already-running OpenAI-compatible ``vLLM`` or CUDA ``llama-server`` endpoint
-serving ungated ``Qwen/Qwen2.5-7B-Instruct`` and writes validated
-``inference-contract/v1`` records to ``results/colab/*.jsonl``.
+serving ungated ``Qwen/Qwen2.5-7B-Instruct`` (or ``1.5B`` on smaller GPUs) and writes
+validated ``inference-contract/v1`` records to ``results/colab/*.jsonl``.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import subprocess
 from pathlib import Path
 
 from llm_bench.contract import HardwareInfo, InferenceRecord, write_jsonl
 from llm_bench.loadgen import LoadTestConfig, SLATarget, load_result_to_record, run_load_test
 from llm_bench.physics import get_hardware, get_reference_model
 from llm_bench.stats import host_load_avg_1m
+
+
+def _detect_cuda_hardware_key() -> str:
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+            text=True,
+            timeout=5,
+        ).strip()
+        first = out.splitlines()[0]
+        name, mem_str = [part.strip() for part in first.split(",", 1)]
+        lower = name.lower()
+        mem_gb = float(mem_str) / 1024.0
+        if "a100" in lower:
+            return "nvidia-a100-80" if mem_gb >= 60.0 else "nvidia-a100-40"
+        if "l4" in lower:
+            return "nvidia-l4"
+        if "t4" in lower:
+            return "nvidia-t4"
+    except Exception:
+        pass
+    return "nvidia-l4"
 
 
 def parse_args() -> argparse.Namespace:
@@ -27,25 +50,26 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--arch-key", default="qwen2.5-7b")
     parser.add_argument(
         "--hardware",
-        choices=["nvidia-t4", "nvidia-l4", "nvidia-a100-40", "nvidia-a100-80"],
-        default="nvidia-l4",
+        choices=["auto", "nvidia-t4", "nvidia-l4", "nvidia-a100-40", "nvidia-a100-80"],
+        default="auto",
     )
     parser.add_argument("--weight-bits", type=float, default=16.0)
     parser.add_argument("--kv-bits", type=float, default=16.0)
-    parser.add_argument("--rates", type=float, nargs="+", default=[1.0, 2.0, 4.0, 6.0, 8.0])
-    parser.add_argument("--concurrencies", type=int, nargs="+", default=[1, 4, 8, 16])
-    parser.add_argument("--requests", type=int, default=40)
+    parser.add_argument("--rates", type=float, nargs="+", default=[0.5, 1.0, 2.0, 4.0, 6.0])
+    parser.add_argument("--concurrencies", type=int, nargs="+", default=[1, 2, 4, 8])
+    parser.add_argument("--requests", type=int, default=24)
     parser.add_argument("--prompt-words", type=int, default=256)
     parser.add_argument("--max-tokens", type=int, default=64)
     parser.add_argument("--sla-ttft-ms", type=float, default=500.0)
     parser.add_argument("--sla-tpot-ms", type=float, default=40.0)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--out", default="results/colab/qwen25_7b_sweep.jsonl")
+    parser.add_argument("--out", default="results/colab/colab_vllm_sweep.jsonl")
     return parser.parse_args()
 
 
 async def run_sweep(args: argparse.Namespace) -> list[InferenceRecord]:
-    spec = get_hardware(args.hardware)
+    hw_key = _detect_cuda_hardware_key() if args.hardware == "auto" else args.hardware
+    spec = get_hardware(hw_key)
     arch = get_reference_model(args.arch_key)
     hw_info = HardwareInfo(
         device="cuda",
@@ -75,7 +99,7 @@ async def run_sweep(args: argparse.Namespace) -> list[InferenceRecord]:
         records.append(
             load_result_to_record(
                 res,
-                run_id=f"colab-{args.backend}-{args.hardware}-closed-c{conc}",
+                run_id=f"colab-{args.backend}-{hw_key}-closed-c{conc}",
                 hardware=hw_info,
                 model_name=args.model,
                 params_m=arch.params_m,
@@ -105,7 +129,7 @@ async def run_sweep(args: argparse.Namespace) -> list[InferenceRecord]:
         records.append(
             load_result_to_record(
                 res,
-                run_id=f"colab-{args.backend}-{args.hardware}-open-{rate:g}rps",
+                run_id=f"colab-{args.backend}-{hw_key}-open-{rate:g}rps",
                 hardware=hw_info,
                 model_name=args.model,
                 params_m=arch.params_m,
@@ -127,6 +151,14 @@ def main() -> int:
     out_path = Path(args.out)
     write_jsonl(out_path, records)
     print(f"Wrote {len(records)} records to {out_path}")
+    for rec in records:
+        lat = rec.latency
+        mem = rec.memory
+        ttft = f"{lat.ttft_ms_p50:.1f}/{lat.ttft_ms_p95:.1f}" if lat and lat.ttft_ms_p50 else "-"
+        tpot = f"{lat.tpot_ms_p50:.2f}" if lat and lat.tpot_ms_p50 else "-"
+        gp = f"{lat.goodput_rps:.2f}" if lat and lat.goodput_rps is not None else "-"
+        bw = f"{mem.bw_utilization_pct:.1f}%" if mem and mem.bw_utilization_pct else "-"
+        print(f"  {rec.run_id:<36} ttft={ttft}ms  tpot={tpot}ms  goodput={gp}rps  bw={bw}")
     return 0
 
 

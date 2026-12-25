@@ -503,15 +503,45 @@ def build_reports(
     # Check if any Colab GPU results exist.
     colab_dir = results_dir / "colab"
     colab_files = sorted(colab_dir.glob("*.jsonl")) if colab_dir.exists() else []
-    colab_section = (
-        f"Found {len(colab_files)} Colab GPU JSONL file(s): "
-        + ", ".join(p.name for p in colab_files)
-        if colab_files
-        else (
+    colab_records: list[InferenceRecord] = []
+    for cf in colab_files:
+        colab_records.extend(read_jsonl(cf))
+    if colab_records:
+        colab_lines = [
+            "Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`).",
+            "",
+            "| Run | GPU | Model | TTFT p50/p95 (ms) | TPOT p50 (ms) | Decode (tok/s) "
+            "| Goodput (rps) | BW Util (%) |",
+            "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        for rec in colab_records:
+            lat = rec.latency
+            mem = rec.memory
+            ttft = (
+                f"{lat.ttft_ms_p50:.1f} / {lat.ttft_ms_p95:.1f}"
+                if lat and lat.ttft_ms_p50 is not None and lat.ttft_ms_p95 is not None
+                else "-"
+            )
+            tpot = f"{lat.tpot_ms_p50:.2f}" if lat and lat.tpot_ms_p50 is not None else "-"
+            dec = f"{lat.decode_tok_s:.1f}" if lat and lat.decode_tok_s is not None else "-"
+            gp = f"{lat.goodput_rps:.2f}" if lat and lat.goodput_rps is not None else "-"
+            bw = (
+                f"{mem.bw_utilization_pct:.1f}%"
+                if mem and mem.bw_utilization_pct is not None
+                else "-"
+            )
+            colab_lines.append(
+                f"| `{rec.run_id}` | `{rec.hardware.chip_or_gpu}` | `{rec.model.name}` "
+                f"| {ttft} | {tpot} | {dec} | {gp} | {bw} |"
+            )
+        colab_section = "\n".join(colab_lines)
+        colab_heading = "## 4. Measured on Colab Pro GPU (Real Open-Weight Models)"
+    else:
+        colab_heading = "## 4. Not yet run (Colab Pro GPU / real engine sweeps)"
+        colab_section = (
             "No Colab Pro GPU JSONL files found yet. "
             "Run `scripts/run_colab.py` on an L4 or A100 runtime."
         )
-    )
 
     results_md = "\n".join(
         [
@@ -551,7 +581,7 @@ def build_reports(
             "",
             "![Pareto frontier](../docs/pareto_frontier.svg)",
             "",
-            "## 4. Not yet run (Colab Pro GPU / real engine sweeps)",
+            colab_heading,
             "",
             colab_section,
             "",

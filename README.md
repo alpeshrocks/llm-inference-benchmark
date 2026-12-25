@@ -71,26 +71,25 @@ RAM and TPOT values are derived from the Apple M3 roofline at `context_len=4096`
 
 ![Pareto frontier](docs/pareto_frontier.svg)
 
-## Not yet run (Colab Pro GPU / real engine sweeps)
+<!-- results:colab:start -->
+## Measured on Colab Pro GPU (Real Open-Weight Models)
 
-Real GPU measurements against `vLLM` and CUDA `llama-server` have not been executed yet. On a Colab Pro L4 or A100 runtime, start an OpenAI-compatible server for ungated `Qwen/Qwen2.5-7B-Instruct`, then run:
+Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`). `Qwen/Qwen2.5-7B-Instruct` sweeps require >= 20 GB VRAM (L4/A100).
 
-```bash
-python scripts/run_colab.py \
-  --url http://127.0.0.1:8000 \
-  --backend vllm \
-  --model Qwen/Qwen2.5-7B-Instruct \
-  --arch-key qwen2.5-7b \
-  --hardware nvidia-l4 \
-  --weight-bits 16 \
-  --kv-bits 16 \
-  --rates 0.5 1.0 2.0 3.0 4.0 6.0 \
-  --concurrencies 1 2 4 8 16 \
-  --requests 40 \
-  --out results/colab/qwen25_7b_vllm_l4.jsonl
-```
+| Run | GPU | Model | TTFT p50/p95 (ms) | TPOT p50 (ms) | Decode (tok/s) | Goodput (rps) | BW Util (%) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `colab-vllm-nvidia-t4-closed-c1` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 133.7 / 264.9 | 30.17 | 28.8 | 0.43 | 64.1% |
+| `colab-vllm-nvidia-t4-closed-c2` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 99.6 / 108.7 | 29.95 | 64.5 | 1.01 | 64.5% |
+| `colab-vllm-nvidia-t4-closed-c4` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 141.9 / 154.0 | 32.09 | 118.4 | 1.85 | 60.2% |
+| `colab-vllm-nvidia-t4-closed-c8` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 231.1 / 250.3 | 34.18 | 213.7 | 3.34 | 56.5% |
+| `colab-vllm-nvidia-t4-open-0.5rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 88.6 / 155.1 | 32.72 | 31.2 | 0.35 | 59.1% |
+| `colab-vllm-nvidia-t4-open-1rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 114.6 / 154.4 | 32.72 | 59.9 | 0.86 | 59.1% |
+| `colab-vllm-nvidia-t4-open-2rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 119.9 / 145.3 | 33.75 | 111.1 | 1.74 | 57.3% |
+| `colab-vllm-nvidia-t4-open-4rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 122.4 / 158.9 | 37.30 | 191.0 | 2.98 | 51.8% |
+| `colab-vllm-nvidia-t4-open-6rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 136.2 / 174.6 | 41.71 | 243.5 | 1.11 | 46.3% |
 
-Or open [`notebooks/colab_inference_benchmark.ipynb`](notebooks/colab_inference_benchmark.ipynb).
+Notebook: [`notebooks/colab_inference_benchmark.ipynb`](notebooks/colab_inference_benchmark.ipynb).
+<!-- results:colab:end -->
 
 ## Quick start
 

@@ -508,7 +508,8 @@ def build_reports(
         colab_records.extend(read_jsonl(cf))
     if colab_records:
         colab_lines = [
-            "Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`).",
+            "Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`). "
+            "`Qwen/Qwen2.5-7B-Instruct` sweeps require >= 20 GB VRAM (L4/A100).",
             "",
             "| Run | GPU | Model | TTFT p50/p95 (ms) | TPOT p50 (ms) | Decode (tok/s) "
             "| Goodput (rps) | BW Util (%) |",
@@ -536,11 +537,23 @@ def build_reports(
             )
         colab_section = "\n".join(colab_lines)
         colab_heading = "## 4. Measured on Colab Pro GPU (Real Open-Weight Models)"
+        colab_readme_block = (
+            "## Measured on Colab Pro GPU (Real Open-Weight Models)\n\n"
+            + colab_section
+            + "\n\nNotebook: [`notebooks/colab_inference_benchmark.ipynb`]"
+            "(notebooks/colab_inference_benchmark.ipynb)."
+        )
     else:
         colab_heading = "## 4. Not yet run (Colab Pro GPU / real engine sweeps)"
         colab_section = (
             "No Colab Pro GPU JSONL files found yet. "
             "Run `scripts/run_colab.py` on an L4 or A100 runtime."
+        )
+        colab_readme_block = (
+            "## Not yet run (Colab Pro GPU / real engine sweeps)\n\n"
+            + colab_section
+            + "\n\nOpen [`notebooks/colab_inference_benchmark.ipynb`]"
+            "(notebooks/colab_inference_benchmark.ipynb) on a Colab Pro L4 or A100 runtime."
         )
 
     results_md = "\n".join(
@@ -603,6 +616,7 @@ def build_reports(
         content = _replace_marker_block(content, "roofline", roofline_md)
         content = _replace_marker_block(content, "loadtest", loadtest_md)
         content = _replace_marker_block(content, "pareto", pareto_md)
+        content = _replace_marker_block(content, "colab", colab_readme_block)
         readme_path.write_text(content, encoding="utf-8")
         outputs["readme"] = readme_path
 

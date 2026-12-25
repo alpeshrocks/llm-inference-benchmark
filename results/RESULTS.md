@@ -74,7 +74,7 @@ Source: `results/pareto_synthetic.jsonl`
 
 ## 4. Measured on Colab Pro GPU (Real Open-Weight Models)
 
-Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`).
+Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`). `Qwen/Qwen2.5-7B-Instruct` sweeps require >= 20 GB VRAM (L4/A100).
 
 | Run | GPU | Model | TTFT p50/p95 (ms) | TPOT p50 (ms) | Decode (tok/s) | Goodput (rps) | BW Util (%) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |

@@ -72,6 +72,18 @@ Source: `results/pareto_synthetic.jsonl`
 
 ![Pareto frontier](../docs/pareto_frontier.svg)
 
-## 4. Not yet run (Colab Pro GPU / real engine sweeps)
+## 4. Measured on Colab Pro GPU (Real Open-Weight Models)
 
-No Colab Pro GPU JSONL files found yet. Run `scripts/run_colab.py` on an L4 or A100 runtime.
+Real GPU runs from `results/colab/*.jsonl` (`is_simulated=false`).
+
+| Run | GPU | Model | TTFT p50/p95 (ms) | TPOT p50 (ms) | Decode (tok/s) | Goodput (rps) | BW Util (%) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `colab-vllm-nvidia-t4-closed-c1` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 133.7 / 264.9 | 30.17 | 28.8 | 0.43 | 64.1% |
+| `colab-vllm-nvidia-t4-closed-c2` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 99.6 / 108.7 | 29.95 | 64.5 | 1.01 | 64.5% |
+| `colab-vllm-nvidia-t4-closed-c4` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 141.9 / 154.0 | 32.09 | 118.4 | 1.85 | 60.2% |
+| `colab-vllm-nvidia-t4-closed-c8` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 231.1 / 250.3 | 34.18 | 213.7 | 3.34 | 56.5% |
+| `colab-vllm-nvidia-t4-open-0.5rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 88.6 / 155.1 | 32.72 | 31.2 | 0.35 | 59.1% |
+| `colab-vllm-nvidia-t4-open-1rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 114.6 / 154.4 | 32.72 | 59.9 | 0.86 | 59.1% |
+| `colab-vllm-nvidia-t4-open-2rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 119.9 / 145.3 | 33.75 | 111.1 | 1.74 | 57.3% |
+| `colab-vllm-nvidia-t4-open-4rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 122.4 / 158.9 | 37.30 | 191.0 | 2.98 | 51.8% |
+| `colab-vllm-nvidia-t4-open-6rps` | `NVIDIA T4 (16 GB GDDR6)` | `Qwen/Qwen2.5-3B-Instruct` | 136.2 / 174.6 | 41.71 | 243.5 | 1.11 | 46.3% |
